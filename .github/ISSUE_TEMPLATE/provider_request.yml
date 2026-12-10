@@ -1,0 +1,28 @@
+name: Provider request
+description: Ask for a new platform, or a new capability for an existing one
+labels: [provider]
+body:
+  - type: input
+    id: provider
+    attributes:
+      label: Provider
+      placeholder: Netlify, Cloudflare, Fly.io, Supabase...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps it should add to a plan
+      description: What should be automatic, what needs approval, and what only a person can do.
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: API docs link
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to build this myself (see "Adding a provider" in CONTRIBUTING.md)

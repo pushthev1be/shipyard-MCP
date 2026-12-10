@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1336" height="650" viewBox="0 0 1336 650" role="img" aria-label="shipyard deploy pipeline: GitHub, Vercel or Render, Hostinger DNS, Stripe and verify for web; xtool and App Store Connect for iOS; Google Play for Android">
+<defs>
+  <marker id="head" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#94a3b8"/></marker>
+  <marker id="headSecret" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#635BFF"/></marker>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; text-anchor: middle; }
+    .title { font-size: 14px; font-weight: 700; fill: #0f172a; }
+    .sub { font-size: 11.5px; fill: #64748b; }
+    .chip { font-size: 11px; font-weight: 600; fill: #fff; }
+    .or { font-size: 11px; fill: #94a3b8; }
+    .textlogo { font-size: 16px; font-weight: 800; fill: #fff; }
+    .lane { font-size: 12px; font-weight: 800; fill: #94a3b8; text-anchor: start; letter-spacing: 1.5px; }
+    .shiptitle { font-size: 18px; font-weight: 800; fill: #fff; }
+    .shipsub { font-size: 12.5px; fill: #cbd5e1; }
+    .heading { font-size: 22px; font-weight: 800; fill: #0f172a; text-anchor: start; }
+    .tagline { font-size: 13px; fill: #64748b; text-anchor: start; }
+    .legendtitle { font-size: 12px; font-weight: 800; fill: #0f172a; text-anchor: start; }
+    .legend { font-size: 12px; fill: #475569; text-anchor: start; }
+    .secretlabel { font-size: 11.5px; font-style: italic; fill: #635BFF; }
+    .flow { stroke: #94a3b8; stroke-width: 2; fill: none; }
+    .secret { stroke: #635BFF; stroke-width: 1.8; stroke-dasharray: 5 4; fill: none; }
+  </style>
+</defs>
+<rect width="1336" height="650" rx="20" fill="#ffffff"/>
+<text x="40" y="52" class="heading">One plan, every platform</text>
+<text x="40" y="76" class="tagline">From repo to live web app, TestFlight and Play</text>
+<text x="522" y="60" class="lane">WEB</text>
+<text x="522" y="280" class="lane">iOS</text>
+<text x="522" y="460" class="lane">ANDROID</text>
+<path d="M656 145 L672 145" class="flow" marker-end="url(#head)"/>
+<path d="M816 145 L832 145" class="flow" marker-end="url(#head)"/>
+<path d="M976 145 L992 145" class="flow" marker-end="url(#head)"/>
+<path d="M1136 145 L1152 145" class="flow" marker-end="url(#head)"/>
+<path d="M656 365 L672 365" class="flow" marker-end="url(#head)"/>
+<path d="M816 365 L832 365" class="flow" marker-end="url(#head)"/>
+<path d="M656 545 L672 545" class="flow" marker-end="url(#head)"/>
+<path d="M1068 70 C1068 26, 748 26, 748 62" class="secret" marker-end="url(#headSecret)"/>
+<text x="908" y="30" class="secretlabel">signing secret, never shown in chat</text>
+<rect x="40" y="250" width="160" height="100" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="120" y="288" class="title">Your app spec</text>
+<text x="120" y="308" class="sub">repo · host · domain</text>
+<text x="120" y="325" class="sub">stripe · ios · android</text>
+<path d="M200 300 L242 300" class="flow" marker-end="url(#head)"/>
+<rect x="250" y="225" width="200" height="150" rx="16" fill="#0f172a"/>
+<text x="350" y="265" class="shiptitle">shipyard MCP</text>
+<text x="350" y="293" class="shipsub">1. plan</text>
+<text x="350" y="313" class="shipsub">2. advance</text>
+<text x="350" y="333" class="shipsub">3. approve · hand off</text>
+<text x="350" y="353" class="shipsub">4. verify</text>
+<path d="M450 300 C485 300, 485 145, 512 145" class="flow" marker-end="url(#head)"/>
+<path d="M450 300 C485 300, 485 365, 512 365" class="flow" marker-end="url(#head)"/>
+<path d="M450 300 C485 300, 485 545, 512 545" class="flow" marker-end="url(#head)"/>
+<text x="40" y="445" class="legendtitle">Step kinds</text>
+<rect x="40" y="459" width="44" height="20" rx="10" fill="#64748b"/><text x="62" y="473" class="chip">auto</text>
+<text x="94" y="473" class="legend">runs by itself</text>
+<rect x="40" y="489" width="72" height="20" rx="10" fill="#d97706"/><text x="76" y="503" class="chip">approval</text>
+<text x="122" y="503" class="legend">runs after you say yes</text>
+<rect x="40" y="519" width="65" height="20" rx="10" fill="#7c3aed"/><text x="72.5" y="533" class="chip">handoff</text>
+<text x="115" y="533" class="legend">you do it, server checks</text>
+<g>
+  <rect x="520" y="70" width="136" height="150" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <svg x="566" y="86" width="44" height="44" viewBox="0 0 24 24"><path fill="#181717" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+  <text x="588" y="156" class="title">GitHub</text>
+  <text x="588" y="174" class="sub">check repo</text>
+  <rect x="566" y="188" width="44" height="20" rx="10" fill="#64748b"/><text x="588" y="202" class="chip">auto</text>
+</g>
+<g>
+  <rect x="680" y="70" width="136" height="150" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <svg x="702" y="90" width="36" height="36" viewBox="0 0 24 24"><path fill="#000000" d="m12 1.608 12 20.784H0Z"/></svg><text x="748" y="116" class="or">or</text><svg x="758" y="90" width="36" height="36" viewBox="0 0 24 24"><path fill="#000000" d="M18.263.007c-3.121-.147-5.744 2.109-6.192 5.082-.018.138-.045.272-.067.405-.696 3.703-3.936 6.507-7.827 6.507-1.388 0-2.691-.356-3.825-.979a.2024.2024 0 0 0-.302.178V24H12v-8.999c0-1.656 1.338-3 2.987-3h2.988c3.382 0 6.103-2.817 5.97-6.244-.12-3.084-2.61-5.603-5.682-5.75"/></svg>
+  <text x="748" y="156" class="title">Vercel / Render</text>
+  <text x="748" y="174" class="sub">project · env · deploy</text>
+  <rect x="687" y="188" width="72" height="20" rx="10" fill="#d97706"/><text x="723" y="202" class="chip">approval</text><rect x="765" y="188" width="44" height="20" rx="10" fill="#64748b"/><text x="787" y="202" class="chip">auto</text>
+</g>
+<g>
+  <rect x="840" y="70" width="136" height="150" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <svg x="886" y="86" width="44" height="44" viewBox="0 0 24 24"><path fill="#673DE6" d="M16.415 0v7.16l5.785 3.384V2.949L16.415 0ZM1.8 0v11.237h18.815L14.89 8.09l-7.457-.003V3.024L1.8 0Zm14.615 20.894v-5.019l-7.514-.005c.007.033-5.82-3.197-5.82-3.197l19.119.091V24l-5.785-3.106ZM1.8 13.551v7.343l5.633 2.949v-6.988L1.8 13.551Z"/></svg>
+  <text x="908" y="156" class="title">Hostinger</text>
+  <text x="908" y="174" class="sub">domain DNS</text>
+  <rect x="872" y="188" width="72" height="20" rx="10" fill="#d97706"/><text x="908" y="202" class="chip">approval</text>
+</g>
+<g>
+  <rect x="1000" y="70" width="136" height="150" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <svg x="1046" y="86" width="44" height="44" viewBox="0 0 24 24"><path fill="#635BFF" d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.594-7.305h.003z"/></svg>
+  <text x="1068" y="156" class="title">Stripe</text>
+  <text x="1068" y="174" class="sub">webhook + secret</text>
+  <rect x="1007" y="188" width="72" height="20" rx="10" fill="#d97706"/><text x="1043" y="202" class="chip">approval</text><rect x="1085" y="188" width="44" height="20" rx="10" fill="#64748b"/><text x="1107" y="202" class="chip">auto</text>
+</g>
+<g>
+  <rect x="1160" y="70" width="136" height="150" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <circle cx="1228" cy="108" r="22" fill="#16a34a"/><path d="M1218 108 l7 7 l13 -14" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1228" y="156" class="title">Live</text>
+  <text x="1228" y="174" class="sub">HTTPS + verify</text>
+  <rect x="1206" y="188" width="44" height="20" rx="10" fill="#64748b"/><text x="1228" y="202" class="chip">auto</text>
+</g>
+<g>
+  <rect x="520" y="290" width="136" height="150" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <rect x="552" y="310" width="72" height="36" rx="9" fill="#F05138"/><text x="588" y="334" class="textlogo">xtool</text>
+  <text x="588" y="376" class="title">xtool</text>
+  <text x="588" y="394" class="sub">build .ipa</text>
+  <rect x="552" y="408" width="72" height="20" rx="10" fill="#d97706"/><text x="588" y="422" class="chip">approval</text>
+</g>
+<g>
+  <rect x="680" y="290" width="136" height="150" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <svg x="726" y="306" width="44" height="44" viewBox="0 0 24 24"><path fill="#0D96F6" d="M8.8086 14.9194l6.1107-11.0368c.0837-.1513.1682-.302.2437-.4584.0685-.142.1267-.2854.1646-.4403.0803-.3259.0588-.6656-.066-.9767-.1238-.3095-.3417-.5678-.6201-.7355a1.4175 1.4175 0 0 0-.921-.1924c-.3207.043-.6135.1935-.8443.4288-.1094.1118-.1996.2361-.2832.369-.092.1463-.175.2979-.259.4492l-.3864.6979-.3865-.6979c-.0837-.1515-.1667-.303-.2587-.4492-.0837-.1329-.1739-.2572-.2835-.369-.2305-.2353-.5233-.3857-.844-.429a1.4181 1.4181 0 0 0-.921.1926c-.2784.1677-.4964.426-.6203.7355-.1246.311-.1461.6508-.066.9767.038.155.0962.2984.1648.4403.0753.1564.1598.307.2437.4584l1.248 2.2543-4.8625 8.7825H2.0295c-.1676 0-.3351-.0007-.5026.0092-.1522.009-.3004.0284-.448.0714-.3108.0906-.5822.2798-.7783.548-.195.2665-.3006.5929-.3006.9279 0 .3352.1057.6612.3006.9277.196.2683.4675.4575.7782.548.1477.043.296.0623.4481.0715.1675.01.335.009.5026.009h13.0974c.0171-.0357.059-.1294.1-.2697.415-1.4151-.6156-2.843-2.0347-2.843zM3.113 18.5418l-.7922 1.5008c-.0818.1553-.1644.31-.2384.4705-.067.1458-.124.293-.1611.452-.0785.3346-.0576.6834.0645 1.0029.1212.3175.3346.583.607.7549.2727.172.5891.2416.9013.1975.3139-.044.6005-.1986.8263-.4402.1072-.1148.1954-.2424.2772-.3787.0902-.1503.1714-.3059.2535-.4612L6 19.4636c-.0896-.149-.9473-1.4704-2.887-.9218m20.5861-3.0056a1.4707 1.4707 0 0 0-.779-.5407c-.1476-.0425-.2961-.0616-.4483-.0705-.1678-.0099-.3352-.0091-.503-.0091H18.648l-4.3891-7.817c-.6655.7005-.9632 1.485-1.0773 2.1976-.1655 1.0333.0367 2.0934.546 3.0004l5.2741 9.3933c.084.1494.167.299.2591.4435.0837.131.1739.2537.2836.364.231.2323.5238.3809.8449.4232.3192.0424.643-.0244.9217-.1899.2784-.1653.4968-.4204.621-.7257.1246-.3072.146-.6425.0658-.9641-.0381-.1529-.0962-.2945-.165-.4346-.0753-.1543-.1598-.303-.2438-.4524l-1.216-2.1662h1.596c.1677 0 .3351.0009.5029-.009.1522-.009.3007-.028.4483-.0705a1.4707 1.4707 0 0 0 .779-.5407A1.5386 1.5386 0 0 0 24 16.452a1.539 1.539 0 0 0-.3009-.9158Z"/></svg>
+  <text x="748" y="376" class="title">App Store Connect</text>
+  <text x="748" y="394" class="sub">upload → TestFlight</text>
+  <rect x="676.5" y="408" width="65" height="20" rx="10" fill="#7c3aed"/><text x="709" y="422" class="chip">handoff</text><rect x="747.5" y="408" width="72" height="20" rx="10" fill="#d97706"/><text x="783.5" y="422" class="chip">approval</text>
+</g>
+<g>
+  <rect x="840" y="290" width="136" height="150" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <circle cx="908" cy="318" r="10" fill="#7c3aed"/><path d="M888 350 a20 18 0 0 1 40 0 Z" fill="#7c3aed"/>
+  <text x="908" y="376" class="title">You</text>
+  <text x="908" y="394" class="sub">submit for review</text>
+  <rect x="875.5" y="408" width="65" height="20" rx="10" fill="#7c3aed"/><text x="908" y="422" class="chip">handoff</text>
+</g>
+<g>
+  <rect x="520" y="470" width="136" height="150" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <svg x="566" y="486" width="44" height="44" viewBox="0 0 24 24"><path fill="#414141" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
+  <text x="588" y="556" class="title">Play Console</text>
+  <text x="588" y="574" class="sub">first upload · access</text>
+  <rect x="555.5" y="588" width="65" height="20" rx="10" fill="#7c3aed"/><text x="588" y="602" class="chip">handoff</text>
+</g>
+<g>
+  <rect x="680" y="470" width="136" height="150" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <svg x="726" y="486" width="44" height="44" viewBox="0 0 24 24"><path fill="#414141" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
+  <text x="748" y="556" class="title">Google Play</text>
+  <text x="748" y="574" class="sub">release to track</text>
+  <rect x="712" y="588" width="72" height="20" rx="10" fill="#d97706"/><text x="748" y="602" class="chip">approval</text>
+</g>
+</svg>

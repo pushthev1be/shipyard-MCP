@@ -1,5 +1,11 @@
 # shipyard-mcp-server
 
+[![CI](https://github.com/pushthev1be/Master-deployment-MCP/actions/workflows/ci.yml/badge.svg)](https://github.com/pushthev1be/Master-deployment-MCP/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+![shipyard pipeline: your app spec goes to the shipyard MCP server, which runs the web lane (GitHub, Vercel or Render, Hostinger DNS, Stripe, live check), the iOS lane (xtool, App Store Connect, your review submission) and the Android lane (Play Console, Google Play)](docs/pipeline.svg)
+
 An MCP server that turns "deploy my app" into one plan across several providers and runs it step by step:
 GitHub → Vercel or Render → Hostinger DNS → Stripe webhook → App Store Connect (xtool build) → Google Play.
 
@@ -118,3 +124,11 @@ Not yet verified:
 - iOS upload is a handoff because this server doesn't upload builds (Transporter/`altool` on a Mac, or macOS CI).
 - Plans live in memory and are lost when the server restarts.
 - Credentials come from env vars. Real "connect" buttons would need an OAuth flow per provider, which is the next big piece for a product.
+
+## Contributing
+
+Contributions are welcome, especially new providers and the unverified items above. Start with [CONTRIBUTING.md](CONTRIBUTING.md): it covers setup, the safety rules every step must follow, and a walkthrough for adding a provider. Please read the [Code of Conduct](CODE_OF_CONDUCT.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE). The platform logos in the diagram come from [Simple Icons](https://simpleicons.org) (CC0) and remain trademarks of their owners. Using them here does not imply endorsement.
