@@ -1,0 +1,30 @@
+{
+  "name": "shipyard-mcp-server",
+  "version": "0.1.0",
+  "description": "MCP server that plans and runs a deploy across GitHub, Vercel, Render, Hostinger, Stripe, App Store Connect, Google Play and xtool",
+  "type": "module",
+  "bin": {
+    "shipyard-mcp-server": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "smoke": "tsx scripts/smoke.ts"
+  },
+  "engines": {
+    "node": ">=20.3"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
