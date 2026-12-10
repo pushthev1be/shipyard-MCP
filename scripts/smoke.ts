@@ -71,6 +71,31 @@ assert.equal(handoff.isError, true);
 assert.match(textOf(handoff), /Not done yet: .*Google Play is not connected/);
 assert.match(textOf(await call("shipyard_get_plan", { plan_id: planId })), /⏸ play\.console \[handoff\]/);
 
+// Codemagic builds replace the manual iOS upload and the local Play release
+const cm = await call("shipyard_plan_deploy", {
+  app_name: "cm-app",
+  repo: "octocat/Hello-World",
+  codemagic: { app_id: "60a0b1c2d3e4f56789abcdef" },
+  ios: { bundle_id: "com.example.cm", app_name: "CM", testflight_group: "Internal", build_with: "codemagic", codemagic_workflow: "ios-release" },
+  android: { package_name: "com.example.cm", build_with: "codemagic", codemagic_workflow: "android-release" }
+});
+assert.ok(!cm.isError, textOf(cm));
+const cmText = textOf(cm);
+for (const step of ["codemagic.app", "codemagic.ios_build", "codemagic.ios_done", "appstore.processed", "codemagic.android_build", "codemagic.android_done"]) {
+  assert.ok(cmText.includes(step), `codemagic plan lacks ${step}`);
+}
+for (const step of ["xtool.build", "appstore.upload", "play.release"]) assert.ok(!cmText.includes(step), `codemagic plan should not have ${step}`);
+assert.equal((cmText.match(/codemagic\.app /g) ?? []).length, 1, "one shared Codemagic setup step");
+assert.match(cmText, /Not connected yet: .*Codemagic/);
+assert.match(status, /✗ Codemagic: not connected\. Set CODEMAGIC_API_TOKEN/);
+
+const cmMissing = await call("shipyard_plan_deploy", {
+  app_name: "x-app",
+  repo: "a/b",
+  ios: { bundle_id: "a.b", app_name: "X", testflight_group: "T", build_with: "codemagic" }
+});
+assert.match(textOf(cmMissing), /ios\.codemagic_workflow and codemagic\.app_id are required/);
+
 // Invalid specs come back as tool errors the model can read
 const noWeb = await call("shipyard_plan_deploy", { app_name: "x-app", repo: "a/b", stripe: { events: ["charge.succeeded"] } });
 assert.equal(noWeb.isError, true);

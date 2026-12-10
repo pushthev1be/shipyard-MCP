@@ -1,4 +1,4 @@
-export type ProviderId = "github" | "vercel" | "render" | "stripe" | "hostinger" | "appstore" | "play" | "xtool";
+export type ProviderId = "github" | "vercel" | "render" | "stripe" | "hostinger" | "appstore" | "play" | "xtool" | "codemagic";
 
 interface ProviderInfo {
   name: string;
@@ -54,6 +54,12 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     optional: ["XTOOL_COMMAND", "XTOOL_BUILD_ARGS"],
     setup:
       'Install xtool (https://github.com/xtool-org/xtool; Linux and macOS, Windows through WSL) and run `xtool setup`. On Windows set XTOOL_COMMAND="wsl xtool". XTOOL_BUILD_ARGS defaults to "dev build".'
+  },
+  codemagic: {
+    name: "Codemagic",
+    required: ["CODEMAGIC_API_TOKEN"],
+    setup:
+      "Token at Codemagic → Account settings → API token. It has no scopes: it can do whatever your role in the Codemagic team allows, so prefer an account with the narrowest role that can start builds."
   }
 };
 

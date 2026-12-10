@@ -9,6 +9,7 @@ import * as z from "zod/v4";
 import { isConfigured, PROVIDERS, type ProviderId } from "./config.js";
 import { advance, applyStep, completeHandoff, createPlan, DeploySpec, getPlan, renderPlan, verify } from "./plan.js";
 import * as appstore from "./providers/appstore.js";
+import * as codemagic from "./providers/codemagic.js";
 import * as github from "./providers/github.js";
 import * as hostinger from "./providers/hostinger.js";
 import * as play from "./providers/play.js";
@@ -25,7 +26,8 @@ const WHOAMI: Record<ProviderId, (signal: AbortSignal) => Promise<string>> = {
   hostinger: hostinger.whoami,
   appstore: appstore.whoami,
   play: play.whoami,
-  xtool: () => xtool.whoami()
+  xtool: () => xtool.whoami(),
+  codemagic: codemagic.whoami
 };
 
 const text = (value: string) => ({ content: [{ type: "text" as const, text: value }] });
@@ -63,7 +65,7 @@ function createServer(): McpServer {
     "shipyard_plan_deploy",
     {
       title: "Plan a deploy",
-      description: `Build an ordered deploy plan for an app across GitHub, Vercel or Render, Hostinger DNS, Stripe webhooks, App Store Connect (with an xtool build) and Google Play. Nothing changes yet.
+      description: `Build an ordered deploy plan for an app across GitHub, Vercel or Render, Hostinger DNS, Stripe webhooks, App Store Connect and Google Play. Mobile apps build locally (xtool, or an .aab you made) or on Codemagic, which also uploads to the stores. Nothing changes yet.
 
 Each step is one of:
   - auto: shipyard_advance runs it

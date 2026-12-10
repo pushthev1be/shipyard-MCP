@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import * as z from "zod/v4";
 import { isConfigured, PROVIDERS, type ProviderId } from "./config.js";
 import * as appstore from "./providers/appstore.js";
+import * as codemagic from "./providers/codemagic.js";
 import * as github from "./providers/github.js";
 import * as hostinger from "./providers/hostinger.js";
 import * as play from "./providers/play.js";
@@ -44,20 +45,36 @@ export const DeploySpec = z.strictObject({
     })
     .optional()
     .describe("Needs web: the webhook points at the deployed app"),
+  codemagic: z
+    .strictObject({
+      app_id: z.string().min(1).describe("Codemagic application ID, from the app's URL in Codemagic")
+    })
+    .optional()
+    .describe("Needed when ios or android builds with Codemagic"),
   ios: z
     .strictObject({
       bundle_id: z.string().describe("e.g. com.example.myapp"),
       app_name: z.string().describe("Name shown in App Store Connect"),
-      project_dir: z.string().describe("Local path of the xtool (SwiftPM) project"),
-      testflight_group: z.string().describe("Existing TestFlight group that gets each build")
+      testflight_group: z.string().describe("Existing TestFlight group that gets each build"),
+      build_with: z
+        .enum(["xtool", "codemagic"])
+        .default("xtool")
+        .describe("'xtool' builds locally and you upload; 'codemagic' builds on Codemagic's Macs and uploads to App Store Connect"),
+      project_dir: z.string().optional().describe("xtool: local path of the SwiftPM project"),
+      codemagic_workflow: z.string().optional().describe("codemagic: workflow ID in codemagic.yaml that builds, signs and publishes to App Store Connect")
     })
     .optional(),
   android: z
     .strictObject({
       package_name: z.string().describe("e.g. com.example.myapp"),
-      aab_path: z.string().describe("Local path of the signed .aab"),
       track: z.enum(["internal", "alpha", "beta", "production"]).default("internal"),
-      release_status: z.enum(["draft", "completed"]).default("draft").describe("'draft' leaves the release for you to roll out in Play Console")
+      release_status: z.enum(["draft", "completed"]).default("draft").describe("'draft' leaves the release for you to roll out in Play Console"),
+      build_with: z
+        .enum(["local", "codemagic"])
+        .default("local")
+        .describe("'local' uploads an .aab you built; 'codemagic' builds on Codemagic, which publishes to Google Play"),
+      aab_path: z.string().optional().describe("local: path of the signed .aab"),
+      codemagic_workflow: z.string().optional().describe("codemagic: workflow ID in codemagic.yaml that builds and publishes to Google Play")
     })
     .optional()
 });
@@ -79,6 +96,8 @@ interface Step {
   detail: string;
   // For a handoff, run checks the person's work when they report it done
   run?: (signal: AbortSignal) => Promise<string>;
+  // When this step fails, that step goes back to pending so it can run again (e.g. the deploy a wait step watches)
+  retryFrom?: string;
   status: Status;
   note?: string;
 }
@@ -200,6 +219,13 @@ function renderHost(plan: Plan, web: WebSpec, get: (key: string) => string): Web
 
 export function createPlan(spec: DeploySpec): Plan {
   if (spec.stripe && !spec.web) throw new Error("stripe needs web: the webhook must point at a deployed app.");
+  if (spec.ios?.build_with === "xtool" && !spec.ios.project_dir) throw new Error("ios.project_dir is required when ios.build_with is xtool.");
+  if (spec.android?.build_with === "local" && !spec.android.aab_path) throw new Error("android.aab_path is required when android.build_with is local.");
+  for (const [name, mobile] of [["ios", spec.ios], ["android", spec.android]] as const) {
+    if (mobile?.build_with === "codemagic" && (!mobile.codemagic_workflow || !spec.codemagic)) {
+      throw new Error(`${name}.codemagic_workflow and codemagic.app_id are required when ${name}.build_with is codemagic.`);
+    }
+  }
   const plan: Plan = { id: randomUUID().slice(0, 8), spec, steps: [], ctx: {}, secrets: {} };
   const get = (key: string) => {
     const value = plan.ctx[key];
@@ -247,7 +273,7 @@ export function createPlan(spec: DeploySpec): Plan {
       });
     }
     const deploy = add({ id: `${p}.deploy`, title: `Deploy to production on ${p}`, provider: p, kind: "approval", dependsOn: [last], detail: `Deploy the branch to production on ${p}.`, run: host.deploy });
-    let publicStep = add({ id: `${p}.live`, title: "Wait for the deploy to go live", provider: p, kind: "auto", dependsOn: [deploy], detail: "Poll the deploy status.", run: host.waitLive });
+    let publicStep = add({ id: `${p}.live`, title: "Wait for the deploy to go live", provider: p, kind: "auto", dependsOn: [deploy], detail: "Poll the deploy status.", run: host.waitLive, retryFrom: deploy });
 
     if (web.domain) {
       const domain = web.domain;
@@ -338,7 +364,7 @@ export function createPlan(spec: DeploySpec): Plan {
         }
       });
       const redeploy = add({ id: `${p}.redeploy`, title: "Redeploy with the secret", provider: p, kind: "approval", dependsOn: [link], detail: `Deploy again so the app reads ${secret_env_name}.`, run: host.deploy });
-      publicStep = add({ id: `${p}.live_again`, title: "Wait for the redeploy", provider: p, kind: "auto", dependsOn: [redeploy], detail: "Poll the deploy status.", run: host.waitLive });
+      publicStep = add({ id: `${p}.live_again`, title: "Wait for the redeploy", provider: p, kind: "auto", dependsOn: [redeploy], detail: "Poll the deploy status.", run: host.waitLive, retryFrom: redeploy });
     }
 
     add({
@@ -356,8 +382,61 @@ export function createPlan(spec: DeploySpec): Plan {
     });
   }
 
+  // Codemagic: one setup handoff shared by the iOS and Android builds, then a start + wait pair per platform
+  let codemagicSetup: string | undefined;
+  const setupCodemagic = () => {
+    if (codemagicSetup) return codemagicSetup;
+    const appId = spec.codemagic!.app_id;
+    const workflows = [spec.ios?.codemagic_workflow, spec.android?.codemagic_workflow].filter(Boolean).join(", ");
+    codemagicSetup = add({
+      id: "codemagic.app",
+      title: "Connect the repo to Codemagic",
+      provider: "codemagic",
+      kind: "handoff",
+      dependsOn: [repoStep],
+      detail: `Add ${spec.repo} to Codemagic and commit a codemagic.yaml with workflow(s) ${workflows}. The iOS workflow signs the app and publishes to App Store Connect with your App Store Connect API key; the Android workflow signs the .aab and publishes to Google Play with the service account. Keep certificates, keystores and keys in Codemagic's encrypted settings, never in the repo.`,
+      async run(signal) {
+        const app = await codemagic.getApp(appId, signal);
+        return `Codemagic app "${app.name}" found`;
+      }
+    });
+    return codemagicSetup;
+  };
+  const codemagicBuild = (platform: "ios" | "android", workflow: string, dependsOn: string[], publishesTo: string) => {
+    const label = platform === "ios" ? "iOS" : "Android";
+    const start = add({
+      id: `codemagic.${platform}_build`,
+      title: `Start the ${label} build on Codemagic`,
+      provider: "codemagic",
+      kind: "approval",
+      dependsOn,
+      detail: `Run Codemagic workflow "${workflow}" on the deploy branch. It builds, signs and publishes to ${publishesTo}, using your Codemagic build minutes.`,
+      async run(signal) {
+        plan.ctx[`codemagic_${platform}_build`] = await codemagic.startBuild(spec.codemagic!.app_id, workflow, get("branch"), signal);
+        return `build ${plan.ctx[`codemagic_${platform}_build`]} started`;
+      }
+    });
+    return add({
+      id: `codemagic.${platform}_done`,
+      title: `Wait for the ${label} build on Codemagic`,
+      provider: "codemagic",
+      kind: "auto",
+      dependsOn: [start],
+      retryFrom: start,
+      detail: "Poll the build status.",
+      async run(signal) {
+        const build = await codemagic.getBuild(get(`codemagic_${platform}_build`), signal);
+        if (build.status === codemagic.SUCCEEDED) return `build finished and published to ${publishesTo}`;
+        if (codemagic.FAILED.has(build.status)) {
+          throw new Error(`build ${build.status}: ${build.failure_message ?? "see its log in Codemagic"}. Fix it, then run codemagic.${platform}_build again`);
+        }
+        throw new NotReady(`build is ${build.status}`);
+      }
+    });
+  };
+
   if (spec.ios) {
-    const { bundle_id, app_name, project_dir, testflight_group } = spec.ios;
+    const { bundle_id, app_name, testflight_group, build_with, project_dir, codemagic_workflow } = spec.ios;
     const bundle = add({
       id: "appstore.bundle_id",
       title: `Register bundle ID ${bundle_id}`,
@@ -381,34 +460,41 @@ export function createPlan(spec: DeploySpec): Plan {
         return `app ${id} found`;
       }
     });
-    const build = add({
-      id: "xtool.build",
-      title: "Build the iOS app with xtool",
-      provider: "xtool",
-      kind: "approval",
-      dependsOn: [],
-      detail: `Run "${process.env.XTOOL_COMMAND ?? "xtool"} ${process.env.XTOOL_BUILD_ARGS ?? "dev build"}" in ${project_dir}.`,
-      run: signal => xtool.build(project_dir, signal)
-    });
-    const upload = add({
-      id: "appstore.upload",
-      title: "Upload the build to App Store Connect",
-      provider: "appstore",
-      kind: "handoff",
-      dependsOn: [record, build],
-      detail: "This server does not upload builds. Upload the signed .ipa with Transporter or `xcrun altool` on a Mac, or from a macOS CI runner.",
-      async run(signal) {
-        const latest = await appstore.latestBuild(get("asc_app_id"), signal);
-        if (!latest) throw new Error("no build in App Store Connect yet");
-        return `build ${latest.version} uploaded (${latest.state})`;
-      }
-    });
+
+    let uploaded: string;
+    if (build_with === "codemagic") {
+      uploaded = codemagicBuild("ios", codemagic_workflow!, [setupCodemagic(), record], "App Store Connect");
+    } else {
+      const build = add({
+        id: "xtool.build",
+        title: "Build the iOS app with xtool",
+        provider: "xtool",
+        kind: "approval",
+        dependsOn: [],
+        detail: `Run "${process.env.XTOOL_COMMAND ?? "xtool"} ${process.env.XTOOL_BUILD_ARGS ?? "dev build"}" in ${project_dir}.`,
+        run: signal => xtool.build(project_dir!, signal)
+      });
+      uploaded = add({
+        id: "appstore.upload",
+        title: "Upload the build to App Store Connect",
+        provider: "appstore",
+        kind: "handoff",
+        dependsOn: [record, build],
+        detail: "This server does not upload builds. Upload the signed .ipa with Transporter or `xcrun altool` on a Mac, or switch ios.build_with to codemagic.",
+        async run(signal) {
+          const latest = await appstore.latestBuild(get("asc_app_id"), signal);
+          if (!latest) throw new Error("no build in App Store Connect yet");
+          return `build ${latest.version} uploaded (${latest.state})`;
+        }
+      });
+    }
+
     const processed = add({
       id: "appstore.processed",
       title: "Wait for Apple to process the build",
       provider: "appstore",
       kind: "auto",
-      dependsOn: [upload],
+      dependsOn: [uploaded],
       detail: "Poll the latest build's processing state.",
       async run(signal) {
         const latest = await appstore.latestBuild(get("asc_app_id"), signal);
@@ -441,7 +527,7 @@ export function createPlan(spec: DeploySpec): Plan {
   }
 
   if (spec.android) {
-    const { package_name, aab_path, track, release_status } = spec.android;
+    const { package_name, aab_path, track, release_status, build_with, codemagic_workflow } = spec.android;
     const setup = add({
       id: "play.console",
       title: "Set up the app in Play Console",
@@ -454,15 +540,19 @@ export function createPlan(spec: DeploySpec): Plan {
         return "the service account can edit the app";
       }
     });
-    add({
-      id: "play.release",
-      title: `Release ${aab_path} to the ${track} track`,
-      provider: "play",
-      kind: "approval",
-      dependsOn: [setup],
-      detail: `Upload ${aab_path} and create a ${release_status} release on ${track}.${track === "production" && release_status === "completed" ? " This publishes to every user once Google's review passes." : ""}`,
-      run: async signal => `version code ${await play.release(package_name, aab_path, track, release_status, signal)} on ${track} (${release_status})`
-    });
+    if (build_with === "codemagic") {
+      codemagicBuild("android", codemagic_workflow!, [setupCodemagic(), setup], "Google Play (track and status as set in codemagic.yaml)");
+    } else {
+      add({
+        id: "play.release",
+        title: `Release ${aab_path} to the ${track} track`,
+        provider: "play",
+        kind: "approval",
+        dependsOn: [setup],
+        detail: `Upload ${aab_path} and create a ${release_status} release on ${track}.${track === "production" && release_status === "completed" ? " This publishes to every user once Google's review passes." : ""}`,
+        run: async signal => `version code ${await play.release(package_name, aab_path!, track, release_status, signal)} on ${track} (${release_status})`
+      });
+    }
   }
 
   plans.set(plan.id, plan);
@@ -488,15 +578,20 @@ function ready(plan: Plan, step: Step): boolean {
   return step.status !== "done" && step.dependsOn.every(id => stepOf(plan, id).status === "done");
 }
 
-async function execute(step: Step, signal: AbortSignal): Promise<string> {
+async function execute(plan: Plan, step: Step, signal: AbortSignal): Promise<string> {
   try {
     step.note = await step.run!(signal);
     step.status = "done";
+    // A step that ran again unblocks the wait steps that failed on its previous attempt
+    for (const other of plan.steps) {
+      if (other.status === "failed" && other.retryFrom === step.id) other.status = "pending";
+    }
     return `✓ ${step.id}: ${step.note}`;
   } catch (error) {
     step.note = message(error);
     if (error instanceof NotReady) return `… ${step.id}: ${step.note}. Call shipyard_advance again in a minute.`;
     step.status = "failed";
+    if (step.retryFrom) stepOf(plan, step.retryFrom).status = "pending";
     throw new Error(`${step.id} failed: ${step.note}`);
   }
 }
@@ -513,7 +608,7 @@ export async function applyStep(plan: Plan, id: string, confirm: boolean, signal
   if (step.kind === "approval" && !confirm) {
     return `NEEDS APPROVAL: ${step.title}\n${step.detail}\nAsk the person. If they agree, call shipyard_apply_step again with confirm=true.`;
   }
-  return execute(step, signal);
+  return execute(plan, step, signal);
 }
 
 export async function completeHandoff(plan: Plan, id: string, signal: AbortSignal): Promise<string> {
@@ -524,7 +619,7 @@ export async function completeHandoff(plan: Plan, id: string, signal: AbortSigna
     return `✓ ${id} marked done.`;
   }
   try {
-    return await execute(step, signal);
+    return await execute(plan, step, signal);
   } catch (error) {
     step.status = "waiting";
     throw new Error(`Not done yet: ${message(error)}`);
@@ -538,7 +633,7 @@ export async function advance(plan: Plan, signal: AbortSignal): Promise<string> 
     const next = plan.steps.find(step => step.kind === "auto" && step.status !== "failed" && ready(plan, step));
     if (!next) break;
     try {
-      log.push(await execute(next, signal));
+      log.push(await execute(plan, next, signal));
     } catch (error) {
       log.push(`✗ ${message(error)}`);
       break;

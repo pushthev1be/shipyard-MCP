@@ -7,7 +7,7 @@
 ![shipyard pipeline: your app spec goes to the shipyard MCP server, which runs the web lane (GitHub, Vercel or Render, Hostinger DNS, Stripe, live check), the iOS lane (xtool, App Store Connect, your review submission) and the Android lane (Play Console, Google Play)](docs/pipeline.svg)
 
 An MCP server that turns "deploy my app" into one plan across several providers and runs it step by step:
-GitHub → Vercel or Render → Hostinger DNS → Stripe webhook → App Store Connect (xtool build) → Google Play.
+GitHub → Vercel or Render → Hostinger DNS → Stripe webhook → App Store Connect and Google Play, with mobile builds done locally (xtool) or in the cloud on Codemagic.
 
 It covers the cross-provider wiring: the deploy URL feeds the Stripe webhook, the webhook's signing secret goes into the host's env vars (never through the chat), and the DNS records match the host the domain is attached to.
 
@@ -47,8 +47,31 @@ Each provider reads its credential from the server's environment. Use the narrow
 | App Store Connect | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY_PATH` | Team API key with App Manager role, `.p8` on disk |
 | Google Play | `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH` | Service-account JSON, invited in Play Console for one app only |
 | xtool | optional `XTOOL_COMMAND`, `XTOOL_BUILD_ARGS` | Local CLI. On Windows: `XTOOL_COMMAND="wsl xtool"` |
+| Codemagic | `CODEMAGIC_API_TOKEN` | Account settings → API token. It has no scopes, so it can do whatever your team role allows |
 
 App secrets don't have to go through the chat. In the spec, `web.secret_env: {"DATABASE_URL": "MYAPP_DATABASE_URL"}` copies the value from the server's own environment.
+
+## Building mobile apps on Codemagic
+
+Codemagic builds on Macs in the cloud, so it fills the gap a Windows or Linux machine can't: building, signing and uploading an iOS app. Set `build_with: "codemagic"` and name the workflow from your `codemagic.yaml`:
+
+```json
+{
+  "app_name": "my-app",
+  "repo": "me/my-app",
+  "codemagic": { "app_id": "<id from the app's URL in Codemagic>" },
+  "ios": { "bundle_id": "com.example.myapp", "app_name": "My App", "testflight_group": "Internal", "build_with": "codemagic", "codemagic_workflow": "ios-release" },
+  "android": { "package_name": "com.example.myapp", "build_with": "codemagic", "codemagic_workflow": "android-release" }
+}
+```
+
+The plan then:
+1. Hands you one setup step: add the repo to Codemagic and commit a `codemagic.yaml` whose workflows sign the app and publish to App Store Connect and Google Play. Signing files and keys stay in Codemagic's encrypted settings. The server checks that the app exists before moving on.
+2. Starts each build only after you approve it, because builds use your Codemagic minutes.
+3. Waits for the build to finish. If it fails, the start step resets, so you can fix the problem and approve a new build.
+4. For iOS, carries on as usual: waits for Apple's processing, then gives the build to your TestFlight group.
+
+On Android, the track and release status come from `codemagic.yaml`, not the spec. Google still requires the first upload to be done by hand in Play Console.
 
 ## Setup
 
@@ -121,7 +144,8 @@ Verified:
 Not yet verified:
 - No step has run against real accounts. Try test-mode Stripe and a throwaway Vercel project first.
 - xtool build flags are unconfirmed: the default `dev build` may need changing in `XTOOL_BUILD_ARGS` (check `xtool help dev`).
-- iOS upload is a handoff because this server doesn't upload builds (Transporter/`altool` on a Mac, or macOS CI).
+- With `build_with: "xtool"`, the iOS upload is a handoff (Transporter or `altool` on a Mac). Codemagic automates it.
+- The Codemagic steps follow its v3 API schema but haven't run against a real Codemagic account.
 - Plans live in memory and are lost when the server restarts.
 - Credentials come from env vars. Real "connect" buttons would need an OAuth flow per provider, which is the next big piece for a product.
 
