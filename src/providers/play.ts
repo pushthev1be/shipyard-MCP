@@ -53,10 +53,16 @@ export async function whoami(signal: AbortSignal): Promise<string> {
   return `service account ${serviceAccount().client_email} authenticated`;
 }
 
-// Opens and deletes an edit: proves the app exists and the service account may release it.
-export async function checkAccess(packageName: string, signal: AbortSignal): Promise<void> {
+// Opens and deletes an edit: proves the app exists and the service account may release it. Returns how many
+// bundles the app has, since Google takes the first one only through Play Console.
+export async function checkAccess(packageName: string, signal: AbortSignal): Promise<number> {
   const edit = await call<{ id: string }>(`${API}/${packageName}/edits`, signal, { method: "POST", json: {} });
-  await call(`${API}/${packageName}/edits/${edit.id}`, signal, { method: "DELETE" });
+  try {
+    const { bundles } = await call<{ bundles?: unknown[] }>(`${API}/${packageName}/edits/${edit.id}/bundles`, signal);
+    return bundles?.length ?? 0;
+  } finally {
+    await call(`${API}/${packageName}/edits/${edit.id}`, signal, { method: "DELETE" });
+  }
 }
 
 export async function release(packageName: string, aabPath: string, track: string, status: string, signal: AbortSignal): Promise<number> {

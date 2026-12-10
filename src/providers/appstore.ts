@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { credentials } from "../config.js";
-import { request, signJwt } from "../http.js";
+import { NeedsPerson, request, signJwt } from "../http.js";
 
 const API = "https://api.appstoreconnect.apple.com/v1";
 
@@ -27,15 +27,22 @@ export async function whoami(signal: AbortSignal): Promise<string> {
   return `key works; ${apps.data.length} app(s) visible`;
 }
 
-export async function ensureBundleId(identifier: string, name: string, signal: AbortSignal): Promise<"existed" | "registered"> {
+export async function findBundleId(identifier: string, signal: AbortSignal): Promise<string | undefined> {
   const found = await call<List<{ identifier: string }>>(`/bundleIds?filter[identifier]=${encodeURIComponent(identifier)}`, signal);
   // The filter matches prefixes too, so compare exactly
-  if (found.data.some(entry => entry.attributes.identifier === identifier)) return "existed";
-  await call("/bundleIds", signal, {
+  return found.data.find(entry => entry.attributes.identifier === identifier)?.id;
+}
+
+export async function registerBundleId(identifier: string, name: string, signal: AbortSignal): Promise<string> {
+  const created = await call<{ data: { id: string } }>("/bundleIds", signal, {
     method: "POST",
     json: { data: { type: "bundleIds", attributes: { identifier, name, platform: "IOS" } } }
   });
-  return "registered";
+  return created.data.id;
+}
+
+export async function deleteBundleId(id: string, signal: AbortSignal): Promise<void> {
+  await call(`/bundleIds/${id}`, signal, { method: "DELETE" });
 }
 
 export async function findApp(bundleId: string, signal: AbortSignal): Promise<string | undefined> {
@@ -52,15 +59,21 @@ export async function latestBuild(appId: string, signal: AbortSignal) {
   return build && { id: build.id, version: build.attributes.version, state: build.attributes.processingState };
 }
 
-export async function addToBetaGroup(appId: string, groupName: string, buildId: string, signal: AbortSignal): Promise<void> {
+// Returns the group's ID.
+export async function addToBetaGroup(appId: string, groupName: string, buildId: string, signal: AbortSignal): Promise<string> {
   const groups = await call<List<{ name: string }>>(`/betaGroups?filter[app]=${appId}`, signal);
   const group = groups.data.find(entry => entry.attributes.name === groupName);
   if (!group) {
     const names = groups.data.map(entry => entry.attributes.name).join(", ") || "none";
-    throw new Error(`No TestFlight group named "${groupName}" (existing: ${names}). Create it in App Store Connect → TestFlight, then retry.`);
+    throw new NeedsPerson(`No TestFlight group named "${groupName}" yet (existing: ${names}). Create it in App Store Connect → TestFlight.`);
   }
   await call(`/betaGroups/${group.id}/relationships/builds`, signal, {
     method: "POST",
     json: { data: [{ type: "builds", id: buildId }] }
   });
+  return group.id;
+}
+
+export async function removeFromBetaGroup(groupId: string, buildId: string, signal: AbortSignal): Promise<void> {
+  await call(`/betaGroups/${groupId}/relationships/builds`, signal, { method: "DELETE", json: { data: [{ type: "builds", id: buildId }] } });
 }

@@ -1,5 +1,5 @@
 import { credentials } from "../config.js";
-import { request } from "../http.js";
+import { ApiError, request } from "../http.js";
 
 const API = "https://api.render.com/v1";
 
@@ -24,6 +24,15 @@ async function ownerId(signal: AbortSignal): Promise<string> {
   const [first] = await call<Owners>("/owners?limit=1", signal);
   if (!first) throw new Error("This Render key sees no workspace. Create one at https://dashboard.render.com.");
   return first.owner.id;
+}
+
+export async function findService(name: string, signal: AbortSignal): Promise<{ id: string; host: string } | undefined> {
+  const services = await call<{ service: { id: string; name: string; serviceDetails?: { url?: string } } }[]>(
+    `/services?name=${encodeURIComponent(name)}&ownerId=${await ownerId(signal)}&limit=20`,
+    signal
+  );
+  const match = services.find(({ service }) => service.name === name)?.service;
+  return match && { id: match.id, host: new URL(match.serviceDetails?.url ?? `https://${name}.onrender.com`).host };
 }
 
 export interface ServiceSettings {
@@ -68,8 +77,23 @@ export function getDeploy(serviceId: string, deployId: string, signal: AbortSign
   return call<{ status: string }>(`/services/${serviceId}/deploys/${deployId}`, signal);
 }
 
-export async function addDomain(serviceId: string, domain: string, signal: AbortSignal): Promise<void> {
-  await call(`/services/${serviceId}/custom-domains`, signal, { method: "POST", json: { name: domain } });
+// Returns false when the domain was already on the service.
+export async function addDomain(serviceId: string, domain: string, signal: AbortSignal): Promise<boolean> {
+  try {
+    await call(`/services/${serviceId}/custom-domains`, signal, { method: "POST", json: { name: domain } });
+    return true;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) return false;
+    throw error;
+  }
+}
+
+export async function removeDomain(serviceId: string, domain: string, signal: AbortSignal): Promise<void> {
+  await call(`/services/${serviceId}/custom-domains/${encodeURIComponent(domain)}`, signal, { method: "DELETE" });
+}
+
+export async function deleteService(serviceId: string, signal: AbortSignal): Promise<void> {
+  await call(`/services/${serviceId}`, signal, { method: "DELETE" });
 }
 
 // Render's documented targets: its load balancer IP at the apex, the onrender.com host for subdomains.
