@@ -1,5 +1,23 @@
 import { createPrivateKey, sign } from "node:crypto";
 
+// Thrown by a step whose work is under way elsewhere (a build, DNS); it runs again on the next advance.
+export class NotReady extends Error {}
+
+// Thrown when the person has to do something first (grant access, create a group); the step waits and
+// checks again on every advance, so nobody has to report it done.
+export class NeedsPerson extends Error {}
+
+export function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+// Test seam for the smoke test: SHIPYARD_TEST_API_BASE, when it is a loopback address, sends every
+// request to a local mock instead of the real host. Anything else is ignored, so tokens never leave for it.
+export function endpoint(url: string): string {
+  const base = process.env.SHIPYARD_TEST_API_BASE;
+  return base && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base) ? url.replace(/^https:\/\//, `${base}/`) : url;
+}
+
 export class ApiError extends Error {
   constructor(provider: string, readonly status: number, body: string) {
     super(`${provider} returned HTTP ${status}: ${hint(status)}${body.slice(0, 400)}`);
@@ -43,7 +61,7 @@ export async function request<T>(provider: string, url: string, options: Request
   const timeoutMs = options.timeoutMs ?? 60_000;
   let response: Response;
   try {
-    response = await fetch(url, {
+    response = await fetch(endpoint(url), {
       method: options.method ?? "GET",
       headers,
       body,

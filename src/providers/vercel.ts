@@ -21,8 +21,22 @@ export async function whoami(signal: AbortSignal): Promise<string> {
   return `signed in as ${user.username}`;
 }
 
-// Creates the project linked to the GitHub repo, or returns the existing one with that name.
-export async function ensureProject(name: string, repo: string, signal: AbortSignal): Promise<string> {
+async function found<T>(work: Promise<T>): Promise<T | undefined> {
+  try {
+    return await work;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return undefined;
+    throw error;
+  }
+}
+
+export async function findProject(name: string, signal: AbortSignal): Promise<string | undefined> {
+  return (await found(call<{ id: string }>(`/v9/projects/${encodeURIComponent(name)}`, signal)))?.id;
+}
+
+// Creates a project linked to the GitHub repo. A name taken since planning is an error, not a silent reuse:
+// the plan was approved as a new project, and deploying to someone's existing one needs its own yes.
+export async function createProject(name: string, repo: string, signal: AbortSignal): Promise<string> {
   try {
     const project = await call<{ id: string }>("/v11/projects", signal, {
       method: "POST",
@@ -30,10 +44,13 @@ export async function ensureProject(name: string, repo: string, signal: AbortSig
     });
     return project.id;
   } catch (error) {
-    if (!(error instanceof ApiError && error.status === 409)) throw error;
-    const existing = await call<{ id: string }>(`/v9/projects/${encodeURIComponent(name)}`, signal);
-    return existing.id;
+    if (error instanceof ApiError && error.status === 409) throw new Error(`a Vercel project named "${name}" appeared after planning; plan again`);
+    throw error;
   }
+}
+
+export async function deleteProject(projectId: string, signal: AbortSignal): Promise<void> {
+  await call(`/v9/projects/${projectId}`, signal, { method: "DELETE" });
 }
 
 export async function setEnv(projectId: string, vars: Record<string, string>, signal: AbortSignal): Promise<void> {
@@ -54,12 +71,23 @@ export function getDeployment(id: string, signal: AbortSignal) {
   return call<{ readyState: string; url: string; alias?: string[] }>(`/v13/deployments/${id}`, signal);
 }
 
-export async function addDomain(projectId: string, domain: string, signal: AbortSignal): Promise<void> {
+export async function hasDomain(projectId: string, domain: string, signal: AbortSignal): Promise<boolean> {
+  return Boolean(await found(call(`/v9/projects/${projectId}/domains/${domain}`, signal)));
+}
+
+// Returns false when the domain was already on the project.
+export async function addDomain(projectId: string, domain: string, signal: AbortSignal): Promise<boolean> {
   try {
     await call(`/v10/projects/${projectId}/domains`, signal, { method: "POST", json: { name: domain } });
+    return true;
   } catch (error) {
-    if (!(error instanceof ApiError && error.status === 409)) throw error;
+    if (error instanceof ApiError && error.status === 409) return false;
+    throw error;
   }
+}
+
+export async function removeDomain(projectId: string, domain: string, signal: AbortSignal): Promise<void> {
+  await call(`/v9/projects/${projectId}/domains/${domain}`, signal, { method: "DELETE" });
 }
 
 // Vercel's documented targets: an A record at the apex, a CNAME for subdomains.

@@ -11,7 +11,8 @@ Include what an attacker could do, the steps to reproduce, and the version or co
 ## What counts
 
 - A secret (token, key, webhook signing secret) appearing in tool output, logs or files.
-- An `approval` step running without `confirm=true`, or a `handoff` step being skipped.
+- A `plan` step running before the plan is approved, a `confirm` step running without its own yes, an approval carrying over to a plan that changed, or a `handoff` step being skipped.
+- A secret written into a saved plan file.
 - Content from a provider (a repo name, a build log, an API error) that can make the model run steps the person didn't approve.
 - A credential being sent anywhere other than its own provider.
 - Any step that can buy something, move money or create an account.

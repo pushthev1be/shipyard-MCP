@@ -27,6 +27,18 @@ export async function createWebhook(url: string, events: string[], signal: Abort
   });
 }
 
+export async function findWebhook(url: string, signal: AbortSignal): Promise<string | undefined> {
+  const list = await request<{ data: { id: string; url: string }[] }>("Stripe", `${API}/webhook_endpoints?limit=100`, {
+    headers: { Authorization: `Bearer ${key()}` },
+    signal
+  });
+  return list.data.find(endpoint => endpoint.url === url)?.id;
+}
+
+export async function deleteWebhook(id: string, signal: AbortSignal): Promise<void> {
+  await request("Stripe", `${API}/webhook_endpoints/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${key()}` }, signal });
+}
+
 export function getWebhook(id: string, signal: AbortSignal) {
   return request<{ status: string; url: string }>("Stripe", `${API}/webhook_endpoints/${id}`, {
     headers: { Authorization: `Bearer ${key()}` },

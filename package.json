@@ -1,6 +1,6 @@
 {
   "name": "shipyard-mcp-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server that plans and runs a deploy across GitHub, Vercel, Render, Hostinger, Stripe, App Store Connect, Google Play and xtool",
   "license": "MIT",
   "repository": {
